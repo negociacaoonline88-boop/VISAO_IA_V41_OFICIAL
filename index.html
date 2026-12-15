@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060a11" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Visão IA — leitura de prints de gráfico, simulação de velas e indicações estruturadas com regras rígidas. PWA instalável."
+    />
+    <title>Visão IA · Sinais de Velas</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Visão IA" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">◈</span>
+        <div class="brand-text">
+          <strong>Visão IA</strong>
+          <small>análise · simulação · sinais</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="simState" class="sim-state">simulando</span>
+        <button id="notifyBtn" class="icon-btn" type="button" aria-label="Ativar notificações do sistema" title="Ativar notificações">
+          <span aria-hidden="true">🔔</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="col">
+        <section class="panel controls">
+          <div class="controls-row">
+            <label class="field pair-field">
+              <span>Par</span>
+              <select id="pairSelect" aria-label="Par de moedas"></select>
+            </label>
+            <div class="field tf-field">
+              <span>Timeframe</span>
+              <div id="tfChips" class="chips" role="group" aria-label="Timeframe das velas"></div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="analyzeBtn" class="btn primary" type="button">
+              <span class="btn-icon" aria-hidden="true">◎</span>
+              <span class="btn-text">Analisar Print do Gráfico<small>Visão IA · galeria</small></span>
+            </button>
+            <button id="simBtn" class="btn ghost" type="button">Simulação</button>
+          </div>
+          <input
+            id="fileInput"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/jpg"
+            hidden
+          />
+          <input
+            id="cameraInput"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/jpg"
+            capture="environment"
+            hidden
+          />
+
+          <div class="print-tools">
+            <span class="print-tools-hint">galeria · capturas · PNG/JPG/WEBP</span>
+            <button
+              id="cameraBtn"
+              class="text-btn"
+              type="button"
+              aria-label="Abrir a câmera para fotografar o gráfico"
+            >
+              usar câmera
+            </button>
+          </div>
+
+          <div id="printPreview" class="print-preview" hidden>
+            <img id="printThumb" alt="Prévia do print selecionado" />
+            <div class="print-meta">
+              <strong id="printName">print</strong>
+              <span id="printHint">lendo print…</span>
+            </div>
+          </div>
+
+          <div class="sim-bar">
+            <span class="sim-label">Ritmo</span>
+            <div id="speedChips" class="chips mini" role="group" aria-label="Velocidade da simulação"></div>
+            <button id="newScenarioBtn" class="text-btn" type="button">novo cenário</button>
+          </div>
+          <p id="sourceLabel" class="source-label">cenário simulado · uma vela por ciclo</p>
+        </section>
+
+        <section class="panel chart-panel">
+          <div class="chart-head">
+            <div>
+              <span class="eyebrow">Gráfico ativo</span>
+              <strong id="chartPair">EUR/USD</strong>
+            </div>
+            <span id="chartTf" class="chip soft">15s</span>
+          </div>
+          <div class="chart-box"><canvas id="chart" aria-label="Gráfico de velas"></canvas></div>
+          <div class="chart-legend">
+            <span><i class="dot up"></i>compra</span>
+            <span><i class="dot down"></i>venda</span>
+            <span><i class="dot ema"></i>média visual</span>
+            <span id="chartState" class="muted">—</span>
+          </div>
+        </section>
+
+        <section id="readPanel" class="panel read-panel" hidden></section>
+      </div>
+
+      <div class="col">
+        <section id="entryBanner" class="entry-banner" aria-live="assertive" hidden></section>
+        <section id="signalPanel" class="panel signal-panel"></section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Motor de decisão</h2>
+            <span class="muted small">12 estratégias · tempo por ação · gate 85% simulado</span>
+          </div>
+          <div id="strategyList" class="strategy-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Histórico</h2>
+            <button id="clearHistoryBtn" class="text-btn" type="button">limpar</button>
+          </div>
+          <div id="stats" class="stats"></div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+
+        <section class="panel notes">
+          <div class="panel-head">
+            <h2>Alertas &amp; instalação</h2>
+            <span id="notifyStatus" class="chip soft">—</span>
+          </div>
+          <div class="toggle-row">
+            <label class="switch">
+              <input type="checkbox" id="soundToggle" />
+              <span>Som e vibração no sinal</span>
+            </label>
+            <button id="notifyPermissionBtn" class="chip-btn" type="button">Ativar notificações</button>
+          </div>
+          <div class="toggle-row" style="margin-top:8px;">
+            <label class="switch">
+              <input type="checkbox" id="alarmToggle" />
+              <span>Alarme de celular (notificação extra)</span>
+            </label>
+            <button id="alarmTestBtn" class="chip-btn" type="button">Testar alarme</button>
+          </div>
+          <div class="toggle-row" style="margin-top:8px;">
+            <label class="switch">
+              <input type="checkbox" id="clockAlarmToggle" />
+              <span>Alarme estilo relógio na saída do sinal</span>
+            </label>
+            <button id="clockAlarmTestBtn" class="chip-btn" type="button">Testar alarme relógio</button>
+          </div>
+          <p id="notifyNote" class="note">
+            O navegador só entrega alertas do sistema depois que você autorizar. Com o app aberto em
+            segundo plano o alerta local pode funcionar; com o app fechado é necessário Web Push com
+            servidor (VAPID), que não está incluído nesta versão estática.
+          </p>
+          <button id="installBtn" class="btn install" type="button" hidden>Instalar app (PWA)</button>
+          <details class="disclosure">
+            <summary>Limites de alerta fora do app e no Android</summary>
+            <p>
+              Notificações e som fora da aba dependem da permissão e das políticas do dispositivo;
+              navegadores podem atrasar timers em segundo plano.               Sobreposição flutuante total no
+              Android (bolha sempre visível) exige empacotamento nativo — a estrutura deste app já é
+              PWA instalável e está organizada para receber Capacitor (WebView) e plugins de
+              notificação local/overlay sem reescrever o motor. O som é liberado pelo navegador
+              somente depois do primeiro toque no app; a notificação do sistema, uma vez autorizada,
+              não depende desse gesto.
+            </p>
+            <p>
+              A “Visão IA” faz leitura local do print por processamento de pixels (corpo, pavio e cor
+              das velas). Não é um modelo de IA treinado nem recomendação financeira. Um modelo de
+              visão real exigiria API externa com chave e servidor.
+            </p>
+          </details>
+          <p class="disclaimer">
+            Simulação educacional com dados gerados. Regras rígidas, sem sinal forçado. Não é
+            recomendação de investimento.
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="alarmOverlay" class="alarm-overlay" hidden aria-live="assertive">
+      <div class="alarm-card">
+        <div class="alarm-title">SINAL PRONTO — OPERAR AGORA</div>
+        <p class="alarm-sub">Alarme de celular ativado · toque para dispensar</p>
+        <div class="alarm-actions">
+          <button id="alarmDismissBtn" class="btn ghost" type="button">Dispensar</button>
+          <button id="alarmEnterBtn" class="btn primary" type="button">Entrar no aplicativo</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
